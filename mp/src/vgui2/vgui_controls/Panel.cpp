@@ -676,6 +676,14 @@ Panel::Panel( Panel *parent, const char *panelName, HScheme scheme )
 //-----------------------------------------------------------------------------
 void Panel::Init( int x, int y, int wide, int tall )
 {
+#ifdef PLATFORM_64BITS
+	// Must match the game's layout, as we read the members of (and call non-virtual functions on) the game's own panels
+	static_assert( sizeof( Panel ) == 0x210, "Panel layout does not match the game" );
+	static_assert( offsetof( Panel, _cursor ) == 0x100, "Panel layout does not match the game" );
+#endif
+
+	memset( _unknown02, 0, sizeof( _unknown02 ) );
+
 	_panelName = NULL;
 	_tooltipText = NULL;
 	_pinToSibling = NULL;

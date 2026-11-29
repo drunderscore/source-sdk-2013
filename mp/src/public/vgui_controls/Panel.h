@@ -870,6 +870,11 @@ private:
 	// Maybe this is part of HBuildGroup/CUtlHandle, but the patch notes that broke this + it's rare usage leads me to believe it's here.
 	unsigned char _unknown01[4];
 
+	// TF2 (November 23rd 2026) added 0x20 bytes here, which the game's constructor initializes like an empty
+	// CUtlVector (all zeroes). We don't know what it holds, so we only mirror its size, which lines every member after
+	// it (and every class deriving from Panel) back up with the game's.
+	unsigned char _unknown02[0x20];
+
 	short			m_nPinDeltaX;		// Relative position of the pinned corner to the edge
 	short			m_nPinDeltaY;
 	short			m_nResizeDeltaX;	// Relative position of the non-pinned corner to the edge
