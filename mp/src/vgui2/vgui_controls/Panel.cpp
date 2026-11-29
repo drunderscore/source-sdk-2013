@@ -4391,6 +4391,107 @@ int Panel::ComputeTall( KeyValues *inResourceData, int nParentWide, int nParentT
 	return tall;
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: Computes a position from a resource string (e.g. "r10", "c-20", "p0.5"), applying it to nPos with eOp.
+//			Returns the BUILDMODE_SAVE_* alignment flags used. Formerly Panel::ComputePos; Panel.h declares this newer
+//			form, which the game uses.
+//-----------------------------------------------------------------------------
+int vgui::ComputePos( Panel* pPanel, const char *pszInput, int &nPos, const int& nSize, const int& nParentSize, const bool& bX, EOperator eOp )
+{
+	const int nFlagRightAlign = bX ? Panel::BUILDMODE_SAVE_XPOS_RIGHTALIGNED : Panel::BUILDMODE_SAVE_YPOS_BOTTOMALIGNED;
+	const int nFlagCenterAlign = bX ? Panel::BUILDMODE_SAVE_XPOS_CENTERALIGNED : Panel::BUILDMODE_SAVE_YPOS_CENTERALIGNED;
+	const int nFlagProportionalSlef = bX ? Panel::BUILDMODE_SAVE_XPOS_PROPORTIONAL_SELF : Panel::BUILDMODE_SAVE_YPOS_PROPORTIONAL_SELF;
+	const int nFlagProportionalParent = bX ? Panel::BUILDMODE_SAVE_XPOS_PROPORTIONAL_PARENT : Panel::BUILDMODE_SAVE_YPOS_PROPORTIONAL_PARENT;
+
+	int nFlags = 0;
+	int nPosDelta = 0;
+	if ( pszInput )
+	{
+		// look for alignment flags
+		if (pszInput[0] == 'r' || pszInput[0] == 'R')
+		{
+			nFlags |= nFlagRightAlign;
+			pszInput++;
+		}
+		else if (pszInput[0] == 'c' || pszInput[0] == 'C')
+		{
+			nFlags |= nFlagCenterAlign;
+			pszInput++;
+		}
+
+		if ( pszInput[0] == 's' || pszInput[0] == 'S' )
+		{
+			nFlags |= nFlagProportionalSlef;
+			pszInput++;
+		}
+		else if ( pszInput[0] == 'p' || pszInput[0] == 'P' )
+		{
+			nFlags |= nFlagProportionalParent;
+			pszInput++;
+		}
+
+		// get the value
+		int nNewPos = atoi( pszInput );
+		float flPos = atof( pszInput );
+
+		// scale the x up to our screen co-ords
+		if ( pPanel->IsProportional() )
+		{
+			nNewPos = scheme()->GetProportionalScaledValueEx( pPanel->GetScheme(), nNewPos );
+		}
+
+		if ( nFlags & nFlagProportionalSlef )
+		{
+			nPosDelta = nSize * flPos;
+		}
+		else if ( nFlags & nFlagProportionalParent )
+		{
+			nPosDelta = nParentSize * flPos;
+		}
+		else
+		{
+			nPosDelta = nNewPos;
+		}
+
+		// now correct the alignment
+		if ( nFlags & nFlagRightAlign )
+		{
+			nNewPos = nParentSize - nPosDelta;
+		}
+		else if ( nFlags & nFlagCenterAlign )
+		{
+			nNewPos = (nParentSize / 2) + nPosDelta;
+		}
+		else
+		{
+			nNewPos = nPosDelta;
+		}
+
+		switch ( eOp )
+		{
+		case OP_ADD:
+			nPos += nNewPos;
+			break;
+		case OP_SUB:
+			nPos -= nNewPos;
+			break;
+		case OP_SET:
+			nPos = nNewPos;
+			break;
+		}
+	}
+
+	if ( tf_debug_tabcontainer.GetBool() && !Q_stricmp( "TabContainer", pPanel->GetName() ) )
+	{
+		Panel *pParent = pPanel->GetParent();
+		Msg( "TabContainer nFlags:%x nPos:%d nParentSize:%d nPosDelta:%d nSize:%d GetParent:%p (%s) pszInput:'%s'\n",
+				nFlags, nPos, nParentSize, nPosDelta, nSize, pParent, pParent ? pParent->GetName() : "??",
+				pszInput ? pszInput : "??" );
+	}
+
+	return nFlags;
+}
+
 Panel::PinCorner_e GetPinCornerFromString( const char* pszCornerName )
 {
 	if ( pszCornerName == NULL )
@@ -4485,8 +4586,8 @@ void Panel::ApplySettings(KeyValues *inResourceData)
 	GetPos(x, y);
 	const char *xstr = inResourceData->GetString( "xpos", NULL );
 	const char *ystr = inResourceData->GetString( "ypos", NULL );
-	_buildModeFlags |= ComputePos( xstr, x, wide, alignScreenWide, true, OP_SET );
-	_buildModeFlags |= ComputePos( ystr, y, tall, alignScreenTall, false, OP_SET );
+	_buildModeFlags |= ComputePos( this, xstr, x, wide, alignScreenWide, true, OP_SET );
+	_buildModeFlags |= ComputePos( this, ystr, y, tall, alignScreenTall, false, OP_SET );
 	
 
 	bool bUsesTitleSafeArea = false;

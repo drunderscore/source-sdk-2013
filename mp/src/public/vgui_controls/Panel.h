@@ -135,7 +135,17 @@ class IForceVirtualInheritancePanel
 #define PANEL_ROUND_CORNER_ALL			PANEL_ROUND_CORNER_TOP_LEFT | PANEL_ROUND_CORNER_TOP_RIGHT | PANEL_ROUND_CORNER_BOTTOM_LEFT | PANEL_ROUND_CORNER_BOTTOM_RIGHT
 //=============================================================================
 // HPE_END
-//=============================================================================//-----------------------------------------------------------------------------
+//=============================================================================
+
+// How ComputePos applies the position it computes
+enum EOperator
+{
+	OP_ADD,
+	OP_SUB,
+	OP_SET,
+};
+
+//-----------------------------------------------------------------------------
 // Purpose: Base interface to all vgui windows
 //			All vgui controls that receive message and/or have a physical presence
 //			on screen are be derived from Panel.
@@ -957,6 +967,7 @@ private:
 	friend class BuildGroup;
 	friend class BuildModeDialog;
 	friend class PHandle;
+	friend int ComputePos( Panel* pPanel, const char *pszInput, int &nPos, const int& nSize, const int& nParentSize, const bool& bX, EOperator eOp );
 
 	// obselete, remove soon
 	void OnOldMessage(KeyValues *params, VPANEL ifromPanel);
@@ -1039,12 +1050,6 @@ void VguiPanelGetSortedChildPanelList( Panel *pParentPanel, void *pSortedPanels 
 void VguiPanelGetSortedChildButtonList( Panel *pParentPanel, void *pSortedPanels, char *pchFilter = NULL, int nFilterType = 0 );
 int VguiPanelNavigateSortedChildButtonList( void *pSortedPanels, int nDir );
 
-enum EOperator
-{
-	OP_ADD,
-	OP_SUB,
-	OP_SET,
-};
 int ComputePos( Panel* pPanel, const char *pszInput, int &nPos, const int& nSize, const int& nParentSize, const bool& bX, EOperator eOp );
 
 } // namespace vgui
